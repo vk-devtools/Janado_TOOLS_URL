@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="noir">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Janado — Product Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg-alt:#f7f7f4;
+    --header-bg:var(--bg);
+    --header-ink:var(--ink);
+    --header-ink-soft:var(--ink-faint);
+    --header-border:var(--border);
+    --ink:#161616;
+    --ink-soft:#6d6d70;
+    --ink-faint:#a5a5a8;
+    --yellow:#ffc629;
+    --yellow-dark:#e0a800;
+    --yellow-soft:#fff3d1;
+    --border:#e9e7e1;
+    --chip-bg:#f2f1ec;
+    --chip-text:#54534d;
+    --radius:16px;
+    --brand-black:#161616;
+    --on-accent:#161616;
+    --shadow-card:none;
+    --mark-bg:rgba(255,198,41,.18);
+    --surface-alt:#f7f7f4;
+    --logo-ring:rgba(22,22,22,.10);
+  }
+  html[data-theme="dark"]{
+    --bg:#1b1b1d;
+    --bg-alt:#141415;
+    --header-bg:var(--bg);
+    --header-ink:var(--ink);
+    --header-ink-soft:var(--ink-faint);
+    --header-border:var(--border);
+    --ink:#f2f0e9;
+    --ink-soft:#a6a39a;
+    --ink-faint:#706c62;
+    --yellow:#ffc629;
+    --yellow-dark:#e0a800;
+    --yellow-soft:rgba(255,198,41,.16);
+    --border:#2d2d2f;
+    --chip-bg:#26262a;
+    --chip-text:#c7c4ba;
+    --shadow-card:0 10px 28px rgba(0,0,0,.45);
+    --mark-bg:rgba(255,198,41,.13);
+    --surface-alt:#141415;
+    --logo-ring:rgba(255,255,255,.16);
+  }
+  html[data-theme="noir"]{
+    --bg:#f8f6f1;
+    --bg-alt:#0c0c0b;
+    --header-bg:#141311;
+    --header-ink:#f5f2ea;
+    --header-ink-soft:#a8a190;
+    --header-border:#33312b;
+    --ink:#201d18;
+    --ink-soft:#6d6a62;
+    --ink-faint:#9b978d;
+    --yellow:#ffc629;
+    --yellow-dark:#e0a800;
+    --yellow-soft:#f6ebc7;
+    --border:#e8e5dc;
+    --chip-bg:#efece3;
+    --chip-text:#57544a;
+    --shadow-card:0 14px 34px rgba(0,0,0,.55);
+    --mark-bg:rgba(255,198,41,.3);
+    --surface-alt:#f0ede4;
+    --logo-ring:rgba(255,255,255,.14);
+  }
+  html[data-theme="classic"]{
+    --bg:#ffffff;
+    --bg-alt:#2b2a27;
+    --header-bg:#201f1c;
+    --header-ink:#f3f1ea;
+    --header-ink-soft:#a29e93;
+    --header-border:#3a382f;
+    --ink:#1f2023;
+    --ink-soft:#6c6c6f;
+    --ink-faint:#a4a4a7;
+    --yellow:#3b82f6;
+    --yellow-dark:#2f6fe0;
+    --yellow-soft:rgba(59,130,246,.14);
+    --border:#e6e5e1;
+    --chip-bg:#f1f1ee;
+    --chip-text:#57564f;
+    --shadow-card:0 16px 38px rgba(0,0,0,.5);
+    --mark-bg:rgba(59,130,246,.18);
+    --surface-alt:#f7f7f5;
+    --logo-ring:rgba(255,255,255,.14);
+    --on-accent:#ffffff;
+  }
+  html{transition:background .2s ease;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg-alt);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    transition:background .2s ease, color .2s ease;
+  }
+
+  .top-bar{
+    background:var(--header-bg);
+    border-bottom:1px solid var(--header-border);
+    padding:38px 0;
+    position:relative;
+    box-shadow:0 1px 0 rgba(0,0,0,.02);
+  }
+  .top-bar::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-3px;
+    height:3px;
+    background:linear-gradient(90deg, var(--yellow) 0%, rgba(255,198,41,0) 55%);
+    opacity:.8;
+  }
+  .top-bar-inner{
+    max-width:2000px;
+    margin:0 auto;
+    padding:0 32px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .logo{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .logo-mark{
+    width:46px;
+    height:46px;
+    border-radius:13px;
+    background:var(--brand-black);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    position:relative;
+    box-shadow:0 0 0 1px var(--logo-ring), 0 4px 12px rgba(0,0,0,.22);
+    transition:box-shadow .2s ease;
+  }
+  .logo-mark span{
+    width:12px;
+    height:12px;
+    border-radius:4px;
+    background:var(--yellow);
+    position:absolute;
+    bottom:-4px;
+    right:-4px;
+    box-shadow:0 0 0 2px var(--header-bg);
+    transition:box-shadow .2s ease;
+  }
+  .logo-mark svg{width:23px;height:23px;}
+  .logo-text{
+    display:flex;
+    flex-direction:column;
+    line-height:1.15;
+  }
+  .logo-word{
+    font-size:26px;
+    font-weight:800;
+    letter-spacing:-.3px;
+    color:var(--header-ink);
+  }
+  .logo-sub{
+    font-size:13px;
+    color:var(--header-ink-soft);
+    font-weight:500;
+    letter-spacing:.1px;
+  }
+  .top-actions{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .ghost-btn{
+    background:transparent;
+    border:none;
+    color:var(--header-ink-soft);
+    font-size:12.5px;
+    cursor:pointer;
+    padding:6px 4px;
+    text-decoration:underline;
+    text-underline-offset:2px;
+  }
+  .ghost-btn:hover{color:var(--header-ink);}
+  .upload-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--yellow);
+    border:1.5px solid var(--yellow);
+    color:var(--on-accent);
+    padding:12px 22px;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+    white-space:nowrap;
+  }
+  .upload-btn:hover{background:var(--yellow-dark); border-color:var(--yellow-dark);}
+  .upload-btn:active{transform:scale(.97);}
+  .upload-btn input{display:none;}
+
+  .source-bar{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin:0 0 8px;
+    max-width:760px;
+  }
+  .source-tabs{
+    display:inline-flex;
+    padding:3px;
+    border-radius:999px;
+    background:var(--chip-bg);
+    flex:0 0 auto;
+  }
+  .source-tab{
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:12.5px;
+    font-weight:600;
+    padding:8px 16px;
+    border-radius:999px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:background .15s ease, color .15s ease;
+  }
+  .source-tab:hover:not(.active){color:var(--ink);}
+  .source-tab.active{
+    background:var(--bg);
+    color:var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,.1);
+  }
+  .source-panel{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex:1 1 auto;
+    min-width:220px;
+  }
+  .sheet-input{
+    flex:1 1 auto;
+    min-width:170px;
+    padding:10px 15px;
+    border-radius:999px;
+    border:1.5px solid var(--border);
+    font-size:13px;
+    font-family:inherit;
+    background:var(--bg);
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .sheet-input::placeholder{color:var(--ink-faint);}
+  .sheet-input:focus{border-color:var(--yellow-dark); box-shadow:0 0 0 3px var(--yellow-soft);}
+  #sheetConnectBtn{padding:10px 20px; font-size:12.5px;}
+  #sheetConnectBtn:disabled{opacity:.6; cursor:default;}
+  .sheet-refresh-btn{
+    flex:0 0 auto;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--ink-faint);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:background .15s ease, color .15s ease;
+  }
+  .sheet-refresh-btn:hover{background:var(--surface-alt); color:var(--ink-soft);}
+  .sheet-refresh-btn svg{width:15px;height:15px;}
+  .sheet-refresh-btn.spinning svg{animation:spin .7s linear infinite;}
+  @keyframes spin{ to { transform:rotate(360deg); } }
+
+  .upload-btn-secondary{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:transparent;
+    border:1.5px solid var(--border);
+    color:var(--ink-soft);
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .upload-btn-secondary:hover{border-color:var(--yellow-dark); color:var(--ink);}
+  .upload-btn-secondary input{display:none;}
+
+  .sheet-hint{
+    max-width:760px;
+    font-size:11.5px;
+    line-height:1.5;
+    color:var(--ink-faint);
+    margin:0 2px 20px;
+  }
+
+  .lang-toggle{
+    height:42px;
+    padding:0 15px;
+    border-radius:999px;
+    border:1px solid var(--header-border);
+    background:var(--bg-alt);
+    color:var(--header-ink-soft);
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.3px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    transition:background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+  }
+  .lang-toggle:hover{background:var(--yellow-soft); border-color:var(--yellow-dark); color:var(--on-accent);}
+  .lang-toggle:active{transform:scale(.94);}
+
+  .theme-toggle{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    border:1px solid var(--header-border);
+    background:var(--bg-alt);
+    color:var(--header-ink-soft);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    transition:background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  .theme-toggle:hover{background:var(--yellow-soft); border-color:var(--yellow-dark); color:var(--on-accent);}
+  .theme-toggle:active{transform:scale(.94);}
+  .theme-toggle svg{width:19px;height:19px;}
+  .theme-toggle .icon-moon, .theme-toggle .icon-noir, .theme-toggle .icon-classic{display:none;}
+  html[data-theme="dark"] .theme-toggle .icon-sun{display:none;}
+  html[data-theme="dark"] .theme-toggle .icon-moon{display:block;}
+  html[data-theme="noir"] .theme-toggle .icon-sun{display:none;}
+  html[data-theme="noir"] .theme-toggle .icon-noir{display:block;}
+  html[data-theme="classic"] .theme-toggle .icon-sun{display:none;}
+  html[data-theme="classic"] .theme-toggle .icon-classic{display:block;}
+
+  .wrap{
+    max-width:2000px;
+    margin:0 auto;
+    padding:56px 32px 64px;
+  }
+
+  .search-box{
+    position:relative;
+    max-width:760px;
+    width:100%;
+    margin:0 0 22px;
+  }
+  .search-box svg.search-icon{
+    position:absolute;
+    left:22px;
+    top:50%;
+    transform:translateY(-50%);
+    width:20px;
+    height:20px;
+    stroke:var(--ink-faint);
+    pointer-events:none;
+    transition:stroke .15s ease;
+  }
+  .search-box.has-value svg.search-icon,
+  .search-box:focus-within svg.search-icon{
+    stroke:var(--yellow-dark);
+  }
+  .search-box input{
+    width:100%;
+    padding:19px 58px 19px 54px;
+    border-radius:18px;
+    border:1.5px solid var(--border);
+    font-size:18px;
+    font-family:inherit;
+    background:var(--bg);
+    color:var(--ink);
+    outline:none;
+    box-shadow:0 2px 10px rgba(20,20,20,.05);
+    transition:box-shadow .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .search-box input::placeholder{color:var(--ink-faint);}
+  .search-box input:focus{border-color:var(--yellow-dark); box-shadow:0 4px 16px rgba(20,20,20,.08), 0 0 0 4px var(--yellow-soft); transform:translateY(-1px);}
+  .search-box input:disabled{color:var(--ink-faint);cursor:not-allowed;background:var(--surface-alt);}
+  .search-box .clear-x{
+    position:absolute;
+    right:18px;
+    top:50%;
+    transform:translateY(-50%);
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    border:none;
+    background:transparent;
+    color:var(--ink-faint);
+    font-size:19px;
+    cursor:pointer;
+    display:none;
+    align-items:center;
+    justify-content:center;
+  }
+  .search-box .clear-x:hover{background:var(--surface-alt);color:var(--ink-soft);}
+
+  .status-line{
+    display:flex;
+    align-items:center;
+    margin:0 2px 14px;
+    min-height:18px;
+  }
+  .status-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:var(--chip-bg);
+    color:var(--ink-soft);
+    font-size:12.5px;
+    padding:6px 13px;
+    border-radius:999px;
+  }
+  .status-badge b{color:var(--ink);font-weight:700;}
+  .status-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow-dark);}
+
+  .card{
+    display:inline-block;
+    max-width:100%;
+    vertical-align:top;
+    background:var(--bg);
+    border-radius:var(--radius);
+    border:1px solid var(--border);
+    box-shadow:var(--shadow-card);
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+
+  .results-table{
+    border-collapse:collapse;
+    width:auto;
+  }
+
+  .results-table th{
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-faint);
+    text-align:left;
+    white-space:nowrap;
+    padding:17px 34px 13px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .results-table th:first-child{padding-left:30px;}
+  .results-table th:last-child{padding-right:30px;}
+
+  .product-row td{
+    padding:14px 34px 14px 0;
+    border-bottom:1px solid var(--border);
+    font-size:14.5px;
+    font-weight:500;
+    color:var(--ink);
+    text-align:left;
+    vertical-align:middle;
+    white-space:nowrap;
+  }
+  .product-row td:first-child{padding-left:30px;}
+  .product-row td:last-child{padding-right:30px;}
+  .product-row:last-child td{border-bottom:none;}
+  .product-row.alt td{background:var(--surface-alt);}
+  .product-row:hover td{background:var(--yellow-soft);}
+  .product-row:hover td:first-child{box-shadow:inset 3px 0 0 var(--yellow);}
+
+  .cell-id{
+    cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .cell-id:hover{color:var(--ink);}
+  .cell-name{
+    cursor:pointer;
+    max-width:520px;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+  .cell-name::-webkit-scrollbar{display:none;}
+  .cell-name mark, .cell-id mark{
+    background:var(--mark-bg);
+    color:var(--ink);
+    border-radius:3px;
+    padding:0 1px;
+  }
+  .tok{
+    cursor:pointer;
+    border-radius:4px;
+    padding:2px 3px;
+    margin:-2px -3px;
+  }
+  .tok:hover{background:rgba(127,127,127,.16);}
+  .sep{color:var(--ink-faint); padding:0 2px;}
+  .cell-empty{color:var(--ink-faint);}
+  .color-dot{
+    display:inline-block;
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    margin-right:6px;
+    vertical-align:middle;
+    box-shadow:0 0 0 1px rgba(0,0,0,.08);
+    position:relative;
+    top:-1px;
+  }
+
+  .ean-toggle{
+    flex:0 0 auto;
+    width:19px;
+    height:19px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--ink-faint);
+    padding:0;
+    margin:0;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .ean-toggle svg{display:block;}
+  .ean-toggle:hover{background:var(--surface-alt);color:var(--ink-soft);}
+  .ean-toggle.open{background:var(--yellow);border-color:var(--yellow);color:var(--on-accent);}
+  .ean-extra-row td{
+    padding:0 34px 12px 0;
+    border-bottom:1px solid var(--border);
+    font-size:14.5px;
+    font-weight:500;
+    color:var(--ink-soft);
+  }
+  .ean-extra-row:last-child td{border-bottom:none;}
+  .ean-extra-row td:first-child{padding-left:30px;}
+  .ean-extra-row td:last-child{padding-right:30px;}
+  .ean-extra-row div + div{margin-top:4px;}
+
+  .empty-state{
+    padding:60px 24px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14.5px;
+  }
+  .empty-state .empty-icon{
+    width:52px;
+    height:52px;
+    border-radius:16px;
+    background:var(--chip-bg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:0 auto 16px;
+  }
+  .empty-state .empty-icon svg{width:24px;height:24px;stroke:var(--ink-faint);}
+  .empty-state .big{
+    font-size:16px;
+    color:var(--ink);
+    margin-bottom:6px;
+    font-weight:700;
+  }
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:28px;
+    transform:translate(-50%, 12px);
+    background:var(--brand-black);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:10px;
+    font-size:13.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease;
+    z-index:50;
+  }
+  .toast-check{
+    width:15px;
+    height:15px;
+    color:var(--yellow);
+    flex:0 0 auto;
+  }
+  .toast.show{
+    opacity:1;
+    transform:translate(-50%, 0);
+  }
+
+  @media (max-width:860px){
+    .results-table th, .product-row td, .ean-extra-row td{padding-left:20px; padding-right:20px;}
+  }
+  @media (max-width:640px){
+    .wrap{padding:24px 16px 48px;}
+    .top-bar-inner{padding:0 18px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span></span>
+      </div>
+      <div class="logo-text">
+        <div class="logo-word">Janado</div>
+        <div class="logo-sub" id="logoSub">Search products in your database</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="lang-toggle" id="langToggle" aria-label="Switch language / Змінити мову / Sprache wechseln"><span id="langToggleLabel">ENG</span></button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"></circle><line x1="12" y1="1.5" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22.5"></line><line x1="4.2" y1="4.2" x2="5.9" y2="5.9"></line><line x1="18.1" y1="18.1" x2="19.8" y2="19.8"></line><line x1="1.5" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22.5" y2="12"></line><line x1="4.2" y1="19.8" x2="5.9" y2="18.1"></line><line x1="18.1" y1="5.9" x2="19.8" y2="4.2"></line></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.8 6.8 0 0 0 20 14.5Z"></path></svg>
+        <svg class="icon-noir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"></path></svg>
+        <svg class="icon-classic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.2 3.6 6 7.4 6 10.8A6 6 0 0 1 6 13.8C6 10.4 8.8 6.6 12 3Z"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="source-bar">
+    <div class="source-tabs">
+      <button class="source-tab active" id="tabSheet" data-source="sheet">Google Sheet</button>
+      <button class="source-tab" id="tabFile" data-source="file">File</button>
+    </div>
+
+    <div class="source-panel" id="panelSheet">
+      <input type="url" class="sheet-input" id="sheetUrlInput" placeholder="Paste your Google Sheet link...">
+      <button class="upload-btn" id="sheetConnectBtn">Connect</button>
+      <button class="sheet-refresh-btn" id="sheetRefreshBtn" style="display:none;" aria-label="Refresh from Google Sheet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
+      </button>
+    </div>
+
+    <div class="source-panel" id="panelFile" style="display:none;">
+      <label class="upload-btn-secondary">
+        <span id="uploadLabel">Upload database (.xlsx)</span>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+      </label>
+    </div>
+
+    <button class="ghost-btn" id="resetBtn" style="display:none;">Clear database</button>
+  </div>
+  <div class="sheet-hint" id="sheetHint">The sheet must be published to the web as CSV. Columns: Item ID, Name, Memory, Color, EAN.</div>
+
+
+  <div class="search-box" id="searchBox">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+    <input type="text" id="searchInput" placeholder="Enter product name, Item ID or EAN..." autocomplete="off" disabled>
+    <button class="clear-x" id="clearBtn" aria-label="Clear">&#10005;</button>
+  </div>
+
+  <div class="status-line" id="statusLine"></div>
+
+  <div class="card">
+    <table class="results-table">
+      <thead>
+        <tr id="colHeaders" style="display:none;">
+          <th class="col-id-h">Item ID</th>
+          <th class="col-name-h">Name</th>
+          <th class="col-mem-h">Memory</th>
+          <th class="col-col-h">Color</th>
+          <th class="col-ean-h">EAN</th>
+          <th class="col-ean-toggle-h"></th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M7 9l5-6 5 6"></path><path d="M5 21h14"></path></svg></div>
+      <div class="big">Connect a Google Sheet or upload a file with your product database</div>
+      <div class="empty-desc">Columns: Item ID, Name, Memory, Color, EAN. Search works in real time across Name (partial match), and Item ID / EAN (exact match).</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"><svg class="toast-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span id="toastText"></span></div>
+
+<script>
+// Outside Claude.ai (e.g. hosted on GitHub Pages) window.storage doesn't exist,
+// so we fall back to a localStorage-backed implementation with the same
+// contract (get() throws on a missing key, matching Claude's storage API).
+// Inside Claude.ai the real cloud-backed window.storage is used untouched.
+if(typeof window.storage === 'undefined'){
+  window.storage = {
+    async get(key, shared){
+      const raw = localStorage.getItem('janado:' + key);
+      if(raw === null) throw new Error('Key not found: ' + key);
+      return { key, value: raw, shared: !!shared };
+    },
+    async set(key, value, shared){
+      try{
+        localStorage.setItem('janado:' + key, value);
+        return { key, value, shared: !!shared };
+      }catch(err){ return null; }
+    },
+    async delete(key, shared){
+      try{
+        localStorage.removeItem('janado:' + key);
+        return { key, deleted: true, shared: !!shared };
+      }catch(err){ return null; }
+    },
+    async list(prefix, shared){
+      const p = 'janado:' + (prefix || '');
+      const keys = [];
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(k && k.indexOf(p) === 0) keys.push(k.slice(7));
+      }
+      return { keys, prefix, shared: !!shared };
+    }
+  };
+}
+
+let DATA = [];
+const expandedEan = new Set();
+const STORAGE_KEY = 'product-db-v1';
+const SHEET_URL_KEY = 'sheet-url-v1';
+const DATASOURCE_KEY = 'data-source-v1';
+const LANG_KEY = 'lang-pref-v1';
+const LANG_ORDER = ['en', 'uk', 'de'];
+let currentLang = 'en';
+let activeSheetUrl = '';
+
+const STRINGS = {
+  en: {
+    brandSub: 'Search products in your database',
+    resetBtn: 'Clear database',
+    uploadDefault: 'Upload database (.xlsx)',
+    uploadReplace: 'Replace database (.xlsx)',
+    uploadLoading: 'Loading...',
+    searchPlaceholder: 'Enter product name, Item ID or EAN...',
+    clearAria: 'Clear',
+    themeAria: 'Switch theme',
+    langLabel: 'ENG',
+    langAria: 'Switch language',
+    eanToggleAria: 'Show all EAN codes',
+    eanToggleAriaClose: 'Hide EAN codes',
+    sourceTabSheet: 'Google Sheet',
+    sourceTabFile: 'File',
+    sheetUrlPlaceholder: 'Paste your Google Sheet link...',
+    sheetConnectBtn: 'Connect',
+    sheetConnecting: 'Connecting...',
+    sheetRefreshAria: 'Refresh from Google Sheet',
+    sheetHint: 'Ask the sheet owner to publish it: File → Share → Publish to web → format: Comma-separated values (.csv) → Publish. Paste the generated link here. Columns: Item ID, Name, Memory, Color, EAN.',
+    statusSheetError: 'Could not load the Google Sheet. Check the link and that it is published to the web.',
+    statusSheetInvalidUrl: "That doesn't look like a Google Sheets link.",
+    emptyNoDbBig: 'Connect a Google Sheet or upload a file with your product database',
+    emptyNoDbSmall: 'Columns: Item ID, Name, Memory, Color, EAN. Search works in real time across Name (partial match), and Item ID / EAN (exact match).',
+    emptyStartBig: 'Start typing a product name, Item ID or EAN',
+    emptyStartSmall: (n) => 'Database loaded: ' + n + ' products. Name matches partially, Item ID and EAN match exactly.',
+    emptyNoMatchBig: 'No results found',
+    emptyNoMatchSmall: 'Try a different search term, or check the Item ID / EAN value is exact.',
+    statusLoaded: (label, n) => 'Database: ' + label + ' — <b>' + n + '</b> products',
+    statusError: 'Could not read the file. Please check the format and columns.',
+    statusFound: (n) => 'Found: <b>' + n + '</b>',
+    statusFoundExtra: ' (showing first 300)',
+    toastCopied: (v) => 'Copied: ' + v,
+    savedDbLabel: 'saved database'
+  },
+  uk: {
+    brandSub: 'Пошук товарів у базі',
+    resetBtn: 'Очистити базу',
+    uploadDefault: 'Завантажити базу (.xlsx)',
+    uploadReplace: 'Замінити базу (.xlsx)',
+    uploadLoading: 'Завантаження...',
+    searchPlaceholder: 'Введіть назву товару, Item ID або EAN...',
+    clearAria: 'Очистити',
+    themeAria: 'Перемкнути тему',
+    langLabel: 'УКР',
+    langAria: 'Змінити мову',
+    eanToggleAria: 'Показати всі EAN',
+    eanToggleAriaClose: 'Приховати EAN',
+    sourceTabSheet: 'Google Таблиця',
+    sourceTabFile: 'Файл',
+    sheetUrlPlaceholder: 'Вставте посилання на Google Таблицю...',
+    sheetConnectBtn: 'Підключити',
+    sheetConnecting: 'Підключення...',
+    sheetRefreshAria: 'Оновити з Google Таблиці',
+    sheetHint: 'Попросіть власника опублікувати таблицю: File → Share → Publish to web → формат: Comma-separated values (.csv) → Publish. Вставте отримане посилання сюди. Колонки: Item ID, Name, Memory, Color, EAN.',
+    statusSheetError: 'Не вдалося завантажити Google Таблицю. Перевірте посилання та чи опублікована таблиця.',
+    statusSheetInvalidUrl: 'Це не схоже на посилання Google Таблиці.',
+    emptyNoDbBig: 'Підключіть Google Таблицю або завантажте файл з базою товарів',
+    emptyNoDbSmall: 'Колонки: Item ID, Name, Memory, Color, EAN. Пошук по Name — частковий, по Item ID і EAN — тільки точний збіг.',
+    emptyStartBig: 'Почніть вводити назву товару, Item ID або EAN',
+    emptyStartSmall: (n) => 'База завантажена: ' + n + ' товарів. Name шукається частково, Item ID і EAN — точним збігом.',
+    emptyNoMatchBig: 'Нічого не знайдено',
+    emptyNoMatchSmall: 'Спробуйте інший запит або перевірте точність Item ID / EAN.',
+    statusLoaded: (label, n) => 'База: ' + label + ' — <b>' + n + '</b> товарів',
+    statusError: 'Не вдалося прочитати файл. Перевірте формат і колонки.',
+    statusFound: (n) => 'Знайдено: <b>' + n + '</b>',
+    statusFoundExtra: ' (показано перші 300)',
+    toastCopied: (v) => 'Скопійовано: ' + v,
+    savedDbLabel: 'збережена база'
+  },
+  de: {
+    brandSub: 'Produkte in Ihrer Datenbank durchsuchen',
+    resetBtn: 'Datenbank löschen',
+    uploadDefault: 'Datenbank hochladen (.xlsx)',
+    uploadReplace: 'Datenbank ersetzen (.xlsx)',
+    uploadLoading: 'Wird geladen...',
+    searchPlaceholder: 'Produktname, Item ID oder EAN eingeben...',
+    clearAria: 'Leeren',
+    themeAria: 'Design wechseln',
+    langLabel: 'DE',
+    langAria: 'Sprache wechseln',
+    eanToggleAria: 'Alle EAN-Codes anzeigen',
+    eanToggleAriaClose: 'EAN-Codes ausblenden',
+    sourceTabSheet: 'Google Sheet',
+    sourceTabFile: 'Datei',
+    sheetUrlPlaceholder: 'Google-Tabellen-Link einfügen...',
+    sheetConnectBtn: 'Verbinden',
+    sheetConnecting: 'Verbinde...',
+    sheetRefreshAria: 'Von Google Sheet aktualisieren',
+    sheetHint: 'Bitten Sie den Eigentümer, die Tabelle zu veröffentlichen: File → Share → Publish to web → Format: Comma-separated values (.csv) → Publish. Fügen Sie den erzeugten Link hier ein. Spalten: Item ID, Name, Memory, Color, EAN.',
+    statusSheetError: 'Google-Tabelle konnte nicht geladen werden. Link und Veröffentlichung prüfen.',
+    statusSheetInvalidUrl: 'Das sieht nicht nach einem Google-Tabellen-Link aus.',
+    emptyNoDbBig: 'Verbinden Sie eine Google-Tabelle oder laden Sie eine Datei mit Ihrer Produktdatenbank hoch',
+    emptyNoDbSmall: 'Spalten: Item ID, Name, Memory, Color, EAN. Die Suche läuft in Echtzeit über Name (Teiltreffer) sowie Item ID / EAN (exakter Treffer).',
+    emptyStartBig: 'Beginnen Sie mit der Eingabe eines Produktnamens, der Item ID oder EAN',
+    emptyStartSmall: (n) => 'Datenbank geladen: ' + n + ' Produkte. Name wird teilweise durchsucht, Item ID und EAN nur exakt.',
+    emptyNoMatchBig: 'Keine Ergebnisse gefunden',
+    emptyNoMatchSmall: 'Versuchen Sie einen anderen Suchbegriff oder prüfen Sie, ob Item ID / EAN exakt stimmen.',
+    statusLoaded: (label, n) => 'Datenbank: ' + label + ' — <b>' + n + '</b> Produkte',
+    statusError: 'Die Datei konnte nicht gelesen werden. Bitte Format und Spalten prüfen.',
+    statusFound: (n) => 'Gefunden: <b>' + n + '</b>',
+    statusFoundExtra: ' (erste 300 werden angezeigt)',
+    toastCopied: (v) => 'Kopiert: ' + v,
+    savedDbLabel: 'gespeicherte Datenbank'
+  }
+};
+
+function t(key){
+  return STRINGS[currentLang][key];
+}
+
+const fileInput = document.getElementById('fileInput');
+const searchInput = document.getElementById('searchInput');
+const searchBox = document.getElementById('searchBox');
+const clearBtn = document.getElementById('clearBtn');
+const resetBtn = document.getElementById('resetBtn');
+const statusLine = document.getElementById('statusLine');
+const colHeaders = document.getElementById('colHeaders');
+const resultsBody = document.getElementById('resultsBody');
+const emptyState = document.getElementById('emptyState');
+const uploadLabel = document.getElementById('uploadLabel');
+const logoSub = document.getElementById('logoSub');
+const langToggle = document.getElementById('langToggle');
+const langToggleLabel = document.getElementById('langToggleLabel');
+const toast = document.getElementById('toast');
+const toastText = document.getElementById('toastText');
+const tabSheet = document.getElementById('tabSheet');
+const tabFile = document.getElementById('tabFile');
+const panelSheet = document.getElementById('panelSheet');
+const panelFile = document.getElementById('panelFile');
+const sheetUrlInput = document.getElementById('sheetUrlInput');
+const sheetConnectBtn = document.getElementById('sheetConnectBtn');
+const sheetRefreshBtn = document.getElementById('sheetRefreshBtn');
+const sheetHint = document.getElementById('sheetHint');
+let toastTimer = null;
+let lastDatasetLabel = '';
+let lastDatasetIsSheet = false;
+
+const COLOR_MAP = [
+  ['icy blau', '#bfe3f2'], ['icy', '#bfe3f2'],
+  ['champagner', '#e9d9b0'], ['kupfer', '#b56a3c'],
+  ['türkis', '#2fb5b5'], ['turkis', '#2fb5b5'],
+  ['schwarz', '#2b2b2b'], ['weiß', '#ffffff'], ['weiss', '#ffffff'],
+  ['grau', '#9e9e9e'], ['blau', '#2f6fed'], ['grün', '#3fae4f'], ['gruen', '#3fae4f'],
+  ['rot', '#e14b4b'], ['gold', '#cda434'], ['silber', '#c0c0c0'],
+  ['rosa', '#f2a6c5'], ['pink', '#e0559d'], ['gelb', '#f2c94c'],
+  ['orange', '#f2994a'], ['lila', '#9b59b6'], ['violett', '#8e6fce'],
+  ['braun', '#8b5e3c'], ['beige', '#e8dcc8'], ['mint', '#8fd9c4'],
+  ['koralle', '#f2846b'], ['anthrazit', '#3a3a3a'], ['grafit', '#4a4a4a']
+];
+
+function colorDot(label){
+  const low = label.toLowerCase();
+  for(const [key, hex] of COLOR_MAP){
+    if(low.includes(key)) return hex;
+  }
+  return '#c9c7bf';
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function tokenize(query){
+  return query.trim().split(/\s+/).filter(Boolean).map(tok => tok.toLowerCase());
+}
+
+// Checks that every search word appears in the text in order (not necessarily adjacent).
+// e.g. "Pixel 10 Diff" matches "Google Pixel 10 5G Dual-SIM Differenzbesteuert".
+function matchesTokens(text, tokens){
+  const low = String(text).toLowerCase();
+  let idx = 0;
+  for(const tok of tokens){
+    const found = low.indexOf(tok, idx);
+    if(found === -1) return false;
+    idx = found + tok.length;
+  }
+  return true;
+}
+
+function highlightTokens(text, tokens){
+  const str = String(text);
+  const low = str.toLowerCase();
+  let result = '';
+  let idx = 0;
+  for(const tok of tokens){
+    const found = low.indexOf(tok, idx);
+    if(found === -1) continue;
+    result += escapeHtml(str.slice(idx, found));
+    result += '<mark>' + escapeHtml(str.slice(found, found + tok.length)) + '</mark>';
+    idx = found + tok.length;
+  }
+  result += escapeHtml(str.slice(idx));
+  return result;
+}
+
+function matchesItemIdExact(itemId, query){
+  return String(itemId).trim().toLowerCase() === query.trim().toLowerCase();
+}
+
+// A row's EAN cell can hold several codes separated by commas.
+// Matches only if one of them equals the query exactly (same rule as Item ID).
+function matchesEanExact(eanRaw, query){
+  const q = query.trim().toLowerCase();
+  if(!q) return false;
+  return parseEanList(eanRaw).some(e => e.trim().toLowerCase() === q);
+}
+
+// Looks up the first present key so both header styles work:
+// capitalized "Item ID" (typical Excel export) and camelCase "itemId"
+// (as used in the connected Google Sheet). Any other column - like an
+// unused "isActive" - is simply never picked, so it's ignored automatically.
+function pick(raw, keys){
+  for(const k of keys){
+    if(raw[k] !== undefined && raw[k] !== null) return raw[k];
+  }
+  return '';
+}
+
+function normalizeRow(raw){
+  return {
+    itemId: pick(raw, ['Item ID', 'itemId', 'Item Id', 'ItemID', 'item_id']),
+    name: String(pick(raw, ['Name', 'name'])),
+    memory: pick(raw, ['Memory', 'memory']),
+    color: pick(raw, ['Color', 'color']),
+    ean: pick(raw, ['EAN', 'ean', 'Ean'])
+  };
+}
+
+function parseEanList(eanRaw){
+  return String(eanRaw).split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function splitChips(raw){
+  return String(raw).split('/').map(s => s.trim()).filter(Boolean);
+}
+
+function renderPlainList(raw){
+  const items = splitChips(raw);
+  if(items.length === 0) return '<span class="cell-empty">—</span>';
+  return items.map(i => `<span class="tok copyable" data-copy="${escapeHtml(i)}">${escapeHtml(i)}</span>`).join('<span class="sep"> / </span>');
+}
+
+function renderColorList(raw){
+  const items = splitChips(raw);
+  if(items.length === 0) return '<span class="cell-empty">—</span>';
+  return items.map(i => {
+    const hex = colorDot(i);
+    const border = hex.toLowerCase() === '#ffffff' ? 'border:1px solid rgba(0,0,0,.15);' : '';
+    return `<span class="tok copyable" data-copy="${escapeHtml(i)}"><span class="color-dot" style="background:${hex};${border}"></span>${escapeHtml(i)}</span>`;
+  }).join('<span class="sep"> / </span>');
+}
+
+function setActiveTab(source){
+  const isSheet = source !== 'file';
+  tabSheet.classList.toggle('active', isSheet);
+  tabFile.classList.toggle('active', !isSheet);
+  panelSheet.style.display = isSheet ? 'flex' : 'none';
+  panelFile.style.display = isSheet ? 'none' : 'flex';
+  sheetHint.style.display = isSheet ? 'block' : 'none';
+}
+
+// Accepts either a direct "Publish to web" CSV export link, or a normal
+// share/edit link (converted to Google's public gviz CSV export endpoint).
+function resolveCsvUrl(rawUrl){
+  const url = rawUrl.trim();
+  if(!url) return null;
+  if(/\/pub[?/]/.test(url) || /output=csv/.test(url) || /output=tsv/.test(url)){
+    return url;
+  }
+  const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if(!idMatch) return null;
+  const gidMatch = url.match(/[#&?]gid=([0-9]+)/);
+  const gid = gidMatch ? gidMatch[1] : '0';
+  return 'https://docs.google.com/spreadsheets/d/' + idMatch[1] + '/gviz/tq?tqx=out:csv&gid=' + gid;
+}
+
+async function fetchSheetData(rawUrl, silent){
+  const csvUrl = resolveCsvUrl(rawUrl);
+  if(!csvUrl){
+    if(!silent) statusLine.innerHTML = '<span class="status-badge">' + t('statusSheetInvalidUrl') + '</span>';
+    return false;
+  }
+  if(!silent){
+    sheetConnectBtn.disabled = true;
+    sheetConnectBtn.textContent = t('sheetConnecting');
+  }
+  sheetRefreshBtn.classList.add('spinning');
+  try{
+    const res = await fetch(csvUrl, {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const wb = XLSX.read(text, {type:'string'});
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(sheet, {defval:''});
+    const rows = json.map(normalizeRow).filter(r => r.name !== '');
+    if(!rows.length) throw new Error('Empty sheet');
+    activateDataset(rows, t('sourceTabSheet'), true);
+    activeSheetUrl = rawUrl.trim();
+    sheetRefreshBtn.style.display = 'flex';
+    await saveDataset(t('sourceTabSheet'), true);
+    await window.storage.set(SHEET_URL_KEY, activeSheetUrl, false);
+    return true;
+  }catch(err){
+    console.error('Sheet fetch failed', err);
+    if(!silent) statusLine.innerHTML = '<span class="status-badge">' + t('statusSheetError') + '</span>';
+    return false;
+  }finally{
+    sheetConnectBtn.disabled = false;
+    sheetConnectBtn.textContent = t('sheetConnectBtn');
+    sheetRefreshBtn.classList.remove('spinning');
+  }
+}
+
+function activateDataset(rows, label, isSheet){
+  DATA = rows;
+  expandedEan.clear();
+  lastDatasetLabel = label;
+  lastDatasetIsSheet = !!isSheet;
+  uploadLabel.textContent = t('uploadReplace');
+  resetBtn.style.display = 'inline-block';
+  searchInput.disabled = false;
+  searchInput.value = '';
+  searchBox.classList.remove('has-value');
+  renderResults('');
+  statusLine.innerHTML = '<span class="status-badge"><span class="dot"></span>' + t('statusLoaded')(label, DATA.length) + '</span>';
+}
+
+async function loadInitialData(){
+  try{
+    const srcResult = await window.storage.get(DATASOURCE_KEY, false);
+    if(srcResult && srcResult.value === 'file') setActiveTab('file');
+  }catch(err){}
+
+  let savedSheetUrl = '';
+  try{
+    const urlResult = await window.storage.get(SHEET_URL_KEY, false);
+    if(urlResult && urlResult.value) savedSheetUrl = urlResult.value;
+  }catch(err){}
+
+  if(savedSheetUrl){
+    sheetUrlInput.value = savedSheetUrl;
+    sheetRefreshBtn.style.display = 'flex';
+    const ok = await fetchSheetData(savedSheetUrl, true);
+    if(ok) return;
+  }
+
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value){
+      const parsed = JSON.parse(result.value);
+      if(parsed && Array.isArray(parsed.data) && parsed.data.length){
+        activateDataset(parsed.data, parsed.isSheet ? t('sourceTabSheet') : (parsed.fileName || t('savedDbLabel')), parsed.isSheet);
+      }
+    }
+  }catch(err){
+    // no saved database yet - normal on first run
+  }
+}
+
+async function saveDataset(fileName, isSheet){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify({data:DATA, fileName:fileName, isSheet: !!isSheet, savedAt:Date.now()}), false);
+  }catch(err){
+    console.error('Failed to save database', err);
+  }
+}
+
+fileInput.addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  uploadLabel.textContent = t('uploadLoading');
+  const reader = new FileReader();
+  reader.onload = async function(evt){
+    try{
+      const wb = XLSX.read(evt.target.result, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(sheet, {defval:''});
+      const rows = json.map(normalizeRow).filter(r => r.name !== '');
+      activateDataset(rows, file.name);
+      searchInput.focus();
+      await saveDataset(file.name);
+    }catch(err){
+      uploadLabel.textContent = t('uploadDefault');
+      statusLine.innerHTML = '<span class="status-badge">' + t('statusError') + '</span>';
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+resetBtn.addEventListener('click', async function(){
+  DATA = [];
+  expandedEan.clear();
+  lastDatasetLabel = '';
+  activeSheetUrl = '';
+  uploadLabel.textContent = t('uploadDefault');
+  resetBtn.style.display = 'none';
+  searchInput.disabled = true;
+  searchInput.value = '';
+  fileInput.value = '';
+  sheetUrlInput.value = '';
+  sheetRefreshBtn.style.display = 'none';
+  renderResults('');
+  statusLine.textContent = '';
+  try{ await window.storage.delete(STORAGE_KEY, false); }catch(err){}
+  try{ await window.storage.delete(SHEET_URL_KEY, false); }catch(err){}
+});
+
+tabSheet.addEventListener('click', async function(){
+  setActiveTab('sheet');
+  try{ await window.storage.set(DATASOURCE_KEY, 'sheet', false); }catch(err){}
+});
+
+tabFile.addEventListener('click', async function(){
+  setActiveTab('file');
+  try{ await window.storage.set(DATASOURCE_KEY, 'file', false); }catch(err){}
+});
+
+sheetConnectBtn.addEventListener('click', function(){
+  fetchSheetData(sheetUrlInput.value, false);
+});
+
+sheetUrlInput.addEventListener('keydown', function(e){
+  if(e.key === 'Enter') fetchSheetData(sheetUrlInput.value, false);
+});
+
+sheetRefreshBtn.addEventListener('click', function(){
+  if(activeSheetUrl) fetchSheetData(activeSheetUrl, false);
+});
+
+// Keep a connected sheet reasonably fresh while the tab stays open.
+setInterval(function(){
+  if(activeSheetUrl) fetchSheetData(activeSheetUrl, true);
+}, 5 * 60 * 1000);
+
+function setEmpty(bigText, smallText){
+  colHeaders.style.display = 'none';
+  resultsBody.innerHTML = '';
+  emptyState.style.display = 'block';
+  emptyState.querySelector('.big').textContent = bigText;
+  emptyState.querySelector('.empty-desc').textContent = smallText;
+}
+
+function renderResults(query){
+  const q = query.trim();
+  clearBtn.style.display = q ? 'flex' : 'none';
+
+  if(DATA.length === 0){
+    setEmpty(t('emptyNoDbBig'), t('emptyNoDbSmall'));
+    return;
+  }
+
+  if(!q){
+    setEmpty(t('emptyStartBig'), t('emptyStartSmall')(DATA.length));
+    return;
+  }
+
+  const tokens = tokenize(q);
+  const matches = DATA.filter(r =>
+    matchesTokens(r.name, tokens) ||
+    matchesItemIdExact(r.itemId, q) ||
+    matchesEanExact(r.ean, q)
+  );
+
+  if(matches.length === 0){
+    setEmpty(t('emptyNoMatchBig'), t('emptyNoMatchSmall'));
+    return;
+  }
+
+  emptyState.style.display = 'none';
+  colHeaders.style.display = 'table-row';
+  statusLine.innerHTML = '<span class="status-badge"><span class="dot"></span>' + t('statusFound')(matches.length) + (matches.length > 300 ? t('statusFoundExtra') : '') + '</span>';
+
+  const rowsHtml = matches.slice(0, 300).map((r, idx) => {
+    const eanKey = String(r.itemId);
+    const eanList = parseEanList(r.ean);
+    const isOpen = expandedEan.has(eanKey);
+    const eanText = eanList[0]
+      ? escapeHtml(eanList[0])
+      : '<span class="cell-empty">—</span>';
+    const toggleIcon = isOpen
+      ? '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>'
+      : '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+    const toggleBtnHtml = eanList.length > 1
+      ? `<button class="ean-toggle${isOpen ? ' open' : ''}" data-eankey="${escapeHtml(eanKey)}" aria-label="${isOpen ? t('eanToggleAriaClose') : t('eanToggleAria')}">${toggleIcon}</button>`
+      : '';
+    const extraRow = (eanList.length > 1 && isOpen)
+      ? `<tr class="ean-extra-row"><td></td><td></td><td></td><td></td><td>${eanList.slice(1).map(e => `<div>${escapeHtml(e)}</div>`).join('')}</td><td></td></tr>`
+      : '';
+    return `
+    <tr class="product-row${idx % 2 === 1 ? ' alt' : ''}">
+      <td class="cell-id copyable" data-copy="${escapeHtml(r.itemId)}">${matchesItemIdExact(r.itemId, q) ? '<mark>' + escapeHtml(r.itemId) + '</mark>' : escapeHtml(r.itemId)}</td>
+      <td class="cell-name copyable" data-copy="${escapeHtml(r.name)}" title="${escapeHtml(r.name)}">${highlightTokens(r.name, tokens)}</td>
+      <td class="cell-mem">${renderPlainList(r.memory)}</td>
+      <td class="cell-col">${renderColorList(r.color)}</td>
+      <td class="cell-ean">${eanText}</td>
+      <td class="cell-ean-toggle">${toggleBtnHtml}</td>
+    </tr>
+    ${extraRow}
+  `;
+  }).join('');
+
+  resultsBody.innerHTML = rowsHtml;
+}
+
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try{ document.execCommand('copy'); }catch(err){}
+  document.body.removeChild(ta);
+}
+
+function copyValue(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(function(){ fallbackCopy(text); });
+  }else{
+    fallbackCopy(text);
+  }
+  showToast(t('toastCopied')(text));
+}
+
+function showToast(msg){
+  toastText.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1400);
+}
+
+resultsBody.addEventListener('click', function(e){
+  const toggleBtn = e.target.closest('.ean-toggle');
+  if(toggleBtn){
+    const key = toggleBtn.dataset.eankey;
+    if(expandedEan.has(key)) expandedEan.delete(key);
+    else expandedEan.add(key);
+    renderResults(searchInput.value);
+    return;
+  }
+  const copyEl = e.target.closest('.copyable');
+  if(copyEl){
+    copyValue(copyEl.dataset.copy);
+  }
+});
+
+searchInput.addEventListener('input', function(){
+  searchBox.classList.toggle('has-value', this.value.trim().length > 0);
+  renderResults(this.value);
+});
+
+searchInput.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    this.value = '';
+    searchBox.classList.remove('has-value');
+    renderResults('');
+  }
+});
+
+clearBtn.addEventListener('click', function(){
+  searchInput.value = '';
+  searchBox.classList.remove('has-value');
+  searchInput.focus();
+  renderResults('');
+});
+
+const THEME_KEY = 'theme-pref-v1';
+const THEME_ORDER = ['light', 'dark', 'noir', 'classic'];
+const themeToggle = document.getElementById('themeToggle');
+
+function applyTheme(theme){
+  if(theme === 'light'){
+    document.documentElement.removeAttribute('data-theme');
+  }else{
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+}
+
+async function loadTheme(){
+  try{
+    const result = await window.storage.get(THEME_KEY, false);
+    const val = result && THEME_ORDER.includes(result.value) ? result.value : 'noir';
+    applyTheme(val);
+  }catch(err){
+    applyTheme('noir');
+  }
+}
+
+themeToggle.addEventListener('click', async function(){
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const idx = THEME_ORDER.indexOf(current);
+  const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+  applyTheme(next);
+  try{ await window.storage.set(THEME_KEY, next, false); }catch(err){}
+});
+
+function applyLanguage(lang){
+  currentLang = STRINGS[lang] ? lang : 'en';
+  document.documentElement.lang = currentLang;
+  document.title = currentLang === 'uk' ? 'Janado — Пошук товарів'
+    : currentLang === 'de' ? 'Janado — Produktsuche'
+    : 'Janado — Product Search';
+  logoSub.textContent = t('brandSub');
+  resetBtn.textContent = t('resetBtn');
+  uploadLabel.textContent = DATA.length ? t('uploadReplace') : t('uploadDefault');
+  searchInput.placeholder = t('searchPlaceholder');
+  clearBtn.setAttribute('aria-label', t('clearAria'));
+  themeToggle.setAttribute('aria-label', t('themeAria'));
+  langToggle.setAttribute('aria-label', t('langAria'));
+  langToggleLabel.textContent = t('langLabel');
+  tabSheet.textContent = t('sourceTabSheet');
+  tabFile.textContent = t('sourceTabFile');
+  sheetUrlInput.placeholder = t('sheetUrlPlaceholder');
+  if(!sheetConnectBtn.disabled) sheetConnectBtn.textContent = t('sheetConnectBtn');
+  sheetRefreshBtn.setAttribute('aria-label', t('sheetRefreshAria'));
+  sheetHint.textContent = t('sheetHint');
+
+  if(DATA.length){
+    if(lastDatasetIsSheet) lastDatasetLabel = t('sourceTabSheet');
+    statusLine.innerHTML = '<span class="status-badge"><span class="dot"></span>' + t('statusLoaded')(lastDatasetLabel, DATA.length) + '</span>';
+  }
+  renderResults(searchInput.value);
+}
+
+async function loadLanguage(){
+  try{
+    const result = await window.storage.get(LANG_KEY, false);
+    applyLanguage(result && LANG_ORDER.includes(result.value) ? result.value : 'en');
+  }catch(err){
+    applyLanguage('en');
+  }
+}
+
+langToggle.addEventListener('click', async function(){
+  const idx = LANG_ORDER.indexOf(currentLang);
+  const next = LANG_ORDER[(idx + 1) % LANG_ORDER.length];
+  applyLanguage(next);
+  try{ await window.storage.set(LANG_KEY, next, false); }catch(err){}
+});
+
+loadTheme();
+loadLanguage().then(loadInitialData);
+</script>
+</body>
+</html>
