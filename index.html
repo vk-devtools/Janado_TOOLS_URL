@@ -229,6 +229,7 @@
     border-radius:16px;
     box-shadow:0 14px 34px rgba(0,0,0,.22);
     padding:10px;
+    overflow:hidden;
     opacity:0;
     transform:translateY(-6px);
     pointer-events:none;
@@ -266,6 +267,12 @@
     background:var(--bg);
     color:var(--ink);
     box-shadow:0 1px 4px rgba(0,0,0,.1);
+  }
+
+  .source-panel{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
   }
 
   .sheet-row{
@@ -538,12 +545,7 @@
   .cell-id:hover{color:var(--ink);}
   .cell-name{
     cursor:pointer;
-    max-width:520px;
-    overflow-x:auto;
-    scrollbar-width:none;
-    -ms-overflow-style:none;
   }
-  .cell-name::-webkit-scrollbar{display:none;}
   .cell-name mark, .cell-id mark{
     background:var(--mark-bg);
     color:var(--ink);
@@ -1069,7 +1071,8 @@ function setActiveTab(source){
   tabFile.classList.toggle('active', !isSheet);
   panelSheet.style.display = isSheet ? 'flex' : 'none';
   panelFile.style.display = isSheet ? 'none' : 'flex';
-  sheetHint.style.display = isSheet ? 'block' : 'none';
+  sheetHint.style.display = 'none';
+  sheetInfoToggle.setAttribute('aria-expanded', 'false');
 }
 
 // Accepts either a direct "Publish to web" CSV export link, or a normal
