@@ -316,6 +316,55 @@
   .sheet-action-btn.spinning svg{animation:spin .7s linear infinite;}
   @keyframes spin{ to { transform:rotate(360deg); } }
 
+  .auto-refresh-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 3px 2px;
+    cursor:pointer;
+  }
+  .auto-refresh-row span:first-child{
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+  .switch{
+    position:relative;
+    flex:0 0 auto;
+    width:32px;
+    height:19px;
+  }
+  .switch input{
+    position:absolute;
+    opacity:0;
+    width:100%;
+    height:100%;
+    margin:0;
+    cursor:pointer;
+  }
+  .switch-track{
+    position:absolute;
+    inset:0;
+    background:var(--chip-bg);
+    border:1px solid var(--border);
+    border-radius:999px;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .switch-thumb{
+    position:absolute;
+    top:2px;
+    left:2px;
+    width:13px;
+    height:13px;
+    border-radius:50%;
+    background:var(--bg);
+    box-shadow:0 1px 2px rgba(0,0,0,.25);
+    transition:transform .15s ease;
+  }
+  .switch input:checked ~ .switch-track{background:var(--yellow); border-color:var(--yellow);}
+  .switch input:checked ~ .switch-track .switch-thumb{transform:translateX(13px); background:var(--on-accent);}
+
   .info-toggle{
     display:inline-flex;
     align-items:center;
@@ -707,6 +756,13 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
               </button>
             </div>
+            <label class="auto-refresh-row" id="autoRefreshRow">
+              <span id="autoRefreshLabel">Auto-refresh (hourly)</span>
+              <span class="switch">
+                <input type="checkbox" id="autoRefreshToggle" checked>
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </span>
+            </label>
             <button class="info-toggle" id="sheetInfoToggle" type="button" aria-expanded="false"><span class="q">?</span> How to get a link</button>
             <div class="sheet-hint" id="sheetHint" style="display:none;">The sheet must be published to the web as CSV. Columns: Item ID, Name, Memory, Color, EAN.</div>
           </div>
@@ -798,6 +854,7 @@ const expandedEan = new Set();
 const STORAGE_KEY = 'product-db-v1';
 const SHEET_URL_KEY = 'sheet-url-v1';
 const DATASOURCE_KEY = 'data-source-v1';
+const AUTO_REFRESH_KEY = 'auto-refresh-v1';
 const LANG_KEY = 'lang-pref-v1';
 const LANG_ORDER = ['en', 'uk', 'de'];
 let currentLang = 'en';
@@ -824,6 +881,7 @@ const STRINGS = {
     dbMenuLoaded: 'Change database',
     sheetActionAria: 'Load / refresh from Google Sheet',
     sheetInfoToggle: 'How to get a link',
+    autoRefreshLabel: 'Auto-refresh (hourly)',
     sheetHint: 'Ask the sheet owner to publish it: File → Share → Publish to web → format: Comma-separated values (.csv) → Publish. Paste the generated link here. Columns: Item ID, Name, Memory, Color, EAN.',
     statusSheetError: 'Could not load the Google Sheet. Check the link and that it is published to the web.',
     statusSheetInvalidUrl: "That doesn't look like a Google Sheets link.",
@@ -860,6 +918,7 @@ const STRINGS = {
     dbMenuLoaded: 'Змінити базу',
     sheetActionAria: 'Завантажити / оновити з Google Таблиці',
     sheetInfoToggle: 'Як отримати посилання',
+    autoRefreshLabel: 'Автооновлення (щогодини)',
     sheetHint: 'Попросіть власника опублікувати таблицю: File → Share → Publish to web → формат: Comma-separated values (.csv) → Publish. Вставте отримане посилання сюди. Колонки: Item ID, Name, Memory, Color, EAN.',
     statusSheetError: 'Не вдалося завантажити Google Таблицю. Перевірте посилання та чи опублікована таблиця.',
     statusSheetInvalidUrl: 'Це не схоже на посилання Google Таблиці.',
@@ -896,6 +955,7 @@ const STRINGS = {
     dbMenuLoaded: 'Datenbank ändern',
     sheetActionAria: 'Von Google Sheet laden / aktualisieren',
     sheetInfoToggle: 'Wie erhalte ich einen Link',
+    autoRefreshLabel: 'Automatisch aktualisieren (stündlich)',
     sheetHint: 'Bitten Sie den Eigentümer, die Tabelle zu veröffentlichen: File → Share → Publish to web → Format: Comma-separated values (.csv) → Publish. Fügen Sie den erzeugten Link hier ein. Spalten: Item ID, Name, Memory, Color, EAN.',
     statusSheetError: 'Google-Tabelle konnte nicht geladen werden. Link und Veröffentlichung prüfen.',
     statusSheetInvalidUrl: 'Das sieht nicht nach einem Google-Tabellen-Link aus.',
@@ -945,6 +1005,8 @@ const sheetUrlInput = document.getElementById('sheetUrlInput');
 const sheetActionBtn = document.getElementById('sheetActionBtn');
 const sheetInfoToggle = document.getElementById('sheetInfoToggle');
 const sheetHint = document.getElementById('sheetHint');
+const autoRefreshToggle = document.getElementById('autoRefreshToggle');
+const autoRefreshLabel = document.getElementById('autoRefreshLabel');
 let toastTimer = null;
 let lastDatasetLabel = '';
 let lastDatasetIsSheet = false;
@@ -1144,6 +1206,11 @@ async function loadInitialData(){
     if(srcResult && srcResult.value === 'file') setActiveTab('file');
   }catch(err){}
 
+  try{
+    const refreshResult = await window.storage.get(AUTO_REFRESH_KEY, false);
+    if(refreshResult) autoRefreshToggle.checked = refreshResult.value !== '0';
+  }catch(err){}
+
   let savedSheetUrl = '';
   try{
     const urlResult = await window.storage.get(SHEET_URL_KEY, false);
@@ -1262,10 +1329,15 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Escape') closeDbPopover();
 });
 
-// Keep a connected sheet reasonably fresh while the tab stays open.
+// Keep a connected sheet reasonably fresh while the tab stays open,
+// unless the user has switched auto-refresh off.
 setInterval(function(){
-  if(activeSheetUrl) fetchSheetData(activeSheetUrl, true);
-}, 5 * 60 * 1000);
+  if(activeSheetUrl && autoRefreshToggle.checked) fetchSheetData(activeSheetUrl, true);
+}, 60 * 60 * 1000);
+
+autoRefreshToggle.addEventListener('change', async function(){
+  try{ await window.storage.set(AUTO_REFRESH_KEY, autoRefreshToggle.checked ? '1' : '0', false); }catch(err){}
+});
 
 function setEmpty(bigText, smallText){
   colHeaders.style.display = 'none';
@@ -1448,6 +1520,7 @@ function applyLanguage(lang){
   sheetActionBtn.setAttribute('aria-label', t('sheetActionAria'));
   sheetActionBtn.title = t('sheetActionAria');
   sheetInfoToggle.lastChild.textContent = ' ' + t('sheetInfoToggle');
+  autoRefreshLabel.textContent = t('autoRefreshLabel');
   sheetHint.textContent = t('sheetHint');
 
   if(DATA.length){
