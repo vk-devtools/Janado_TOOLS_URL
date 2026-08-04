@@ -201,7 +201,9 @@
   .upload-btn{
     display:inline-flex;
     align-items:center;
+    justify-content:center;
     gap:8px;
+    min-width:228px;
     background:var(--yellow);
     border:1.5px solid var(--yellow);
     color:var(--on-accent);
@@ -418,6 +420,7 @@
 
   .lang-toggle{
     height:42px;
+    min-width:58px;
     padding:0 15px;
     border-radius:999px;
     border:1px solid var(--header-border);
@@ -654,26 +657,28 @@
   .ean-extra-row div + div{margin-top:4px;}
 
   .empty-state{
-    padding:60px 24px;
+    min-width:min(680px, calc(100vw - 72px));
+    padding:76px 32px;
     text-align:center;
     color:var(--ink-soft);
     font-size:14.5px;
+    box-sizing:border-box;
   }
   .empty-state .empty-icon{
-    width:52px;
-    height:52px;
-    border-radius:16px;
+    width:58px;
+    height:58px;
+    border-radius:18px;
     background:var(--chip-bg);
     display:flex;
     align-items:center;
     justify-content:center;
-    margin:0 auto 16px;
+    margin:0 auto 18px;
   }
-  .empty-state .empty-icon svg{width:24px;height:24px;stroke:var(--ink-faint);}
+  .empty-state .empty-icon svg{width:26px;height:26px;stroke:var(--ink-faint);}
   .empty-state .big{
-    font-size:16px;
+    font-size:17px;
     color:var(--ink);
-    margin-bottom:6px;
+    margin-bottom:7px;
     font-weight:700;
   }
 
