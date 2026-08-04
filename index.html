@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
+    --search-w:920px;
     --bg:#ffffff;
     --bg-alt:#f7f7f4;
     --header-bg:var(--bg);
@@ -25,7 +26,6 @@
     --yellow-soft:#fff3d1;
     --border:#e9e7e1;
     --chip-bg:#f2f1ec;
-    --chip-text:#54534d;
     --radius:16px;
     --brand-black:#161616;
     --on-accent:#161616;
@@ -49,7 +49,6 @@
     --yellow-soft:rgba(255,198,41,.16);
     --border:#2d2d2f;
     --chip-bg:#26262a;
-    --chip-text:#c7c4ba;
     --shadow-card:0 10px 28px rgba(0,0,0,.45);
     --mark-bg:rgba(255,198,41,.13);
     --surface-alt:#141415;
@@ -70,7 +69,6 @@
     --yellow-soft:#f6ebc7;
     --border:#e8e5dc;
     --chip-bg:#efece3;
-    --chip-text:#57544a;
     --shadow-card:0 14px 34px rgba(0,0,0,.55);
     --mark-bg:rgba(255,198,41,.3);
     --surface-alt:#f0ede4;
@@ -91,7 +89,6 @@
     --yellow-soft:rgba(59,130,246,.14);
     --border:#e6e5e1;
     --chip-bg:#f1f1ee;
-    --chip-text:#57564f;
     --shadow-card:0 16px 38px rgba(0,0,0,.5);
     --mark-bg:rgba(59,130,246,.18);
     --surface-alt:#f7f7f5;
@@ -194,6 +191,8 @@
     font-size:12.5px;
     cursor:pointer;
     padding:6px 4px;
+    min-width:128px;
+    text-align:center;
     text-decoration:underline;
     text-underline-offset:2px;
   }
@@ -472,7 +471,7 @@
 
   .search-box{
     position:relative;
-    max-width:760px;
+    max-width:var(--search-w);
     width:100%;
     margin:0 0 22px;
   }
@@ -657,7 +656,7 @@
   .ean-extra-row div + div{margin-top:4px;}
 
   .empty-state{
-    min-width:min(680px, calc(100vw - 72px));
+    min-width:min(calc(var(--search-w) - 2px), calc(100vw - 74px));
     padding:76px 32px;
     text-align:center;
     color:var(--ink-soft);
@@ -743,7 +742,7 @@
         <svg class="icon-noir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"></path></svg>
         <svg class="icon-classic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.2 3.6 6 7.4 6 10.8A6 6 0 0 1 6 13.8C6 10.4 8.8 6.6 12 3Z"></path></svg>
       </button>
-      <button class="ghost-btn" id="resetBtn" style="display:none;">Clear database</button>
+      <button class="ghost-btn" id="resetBtn" style="visibility:hidden;">Clear database</button>
       <div class="db-menu-wrap">
         <button class="upload-btn" id="dbMenuBtn" aria-haspopup="true" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M7 9l5-6 5 6"></path><path d="M5 21h14"></path></svg>
@@ -1197,7 +1196,7 @@ function activateDataset(rows, label, isSheet){
   lastDatasetIsSheet = !!isSheet;
   uploadLabel.textContent = t('uploadReplace');
   dbMenuLabel.textContent = t('dbMenuLoaded');
-  resetBtn.style.display = 'inline-block';
+  resetBtn.style.visibility = 'visible';
   searchInput.disabled = false;
   searchInput.value = '';
   searchBox.classList.remove('has-value');
@@ -1279,7 +1278,7 @@ resetBtn.addEventListener('click', async function(){
   activeSheetUrl = '';
   uploadLabel.textContent = t('uploadDefault');
   dbMenuLabel.textContent = t('dbMenuDefault');
-  resetBtn.style.display = 'none';
+  resetBtn.style.visibility = 'hidden';
   searchInput.disabled = true;
   searchInput.value = '';
   fileInput.value = '';
