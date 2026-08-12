@@ -1046,30 +1046,39 @@ function tokenize(query){
   return query.trim().split(/\s+/).filter(Boolean).map(tok => tok.toLowerCase());
 }
 
-// Checks that every search word appears in the text in order (not necessarily adjacent).
-// e.g. "Pixel 10 Diff" matches "Google Pixel 10 5G Dual-SIM Differenzbesteuert".
+// Checks that every search word appears somewhere in the text, independently
+// of order (e.g. "Pro Dual 5G" matches "Google Pixel 9 Pro 5G Dual-SIM").
 function matchesTokens(text, tokens){
   const low = String(text).toLowerCase();
-  let idx = 0;
-  for(const tok of tokens){
-    const found = low.indexOf(tok, idx);
-    if(found === -1) return false;
-    idx = found + tok.length;
-  }
-  return true;
+  return tokens.every(tok => low.includes(tok));
 }
 
 function highlightTokens(text, tokens){
   const str = String(text);
   const low = str.toLowerCase();
+  // Each token is located independently (not sequentially), then the
+  // resulting ranges are sorted and merged so overlapping/out-of-order
+  // matches still highlight correctly without nesting <mark> tags.
+  const ranges = [];
+  for(const tok of tokens){
+    const found = low.indexOf(tok);
+    if(found !== -1) ranges.push([found, found + tok.length]);
+  }
+  if(ranges.length === 0) return escapeHtml(str);
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [ranges[0]];
+  for(let i = 1; i < ranges.length; i++){
+    const last = merged[merged.length - 1];
+    const cur = ranges[i];
+    if(cur[0] <= last[1]) last[1] = Math.max(last[1], cur[1]);
+    else merged.push(cur);
+  }
   let result = '';
   let idx = 0;
-  for(const tok of tokens){
-    const found = low.indexOf(tok, idx);
-    if(found === -1) continue;
-    result += escapeHtml(str.slice(idx, found));
-    result += '<mark>' + escapeHtml(str.slice(found, found + tok.length)) + '</mark>';
-    idx = found + tok.length;
+  for(const [start, end] of merged){
+    result += escapeHtml(str.slice(idx, start));
+    result += '<mark>' + escapeHtml(str.slice(start, end)) + '</mark>';
+    idx = end;
   }
   result += escapeHtml(str.slice(idx));
   return result;
