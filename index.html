@@ -940,6 +940,19 @@ const LANG_ORDER = ['en', 'uk', 'de', 'ru'];
 let currentLang = 'en';
 let activeSheetUrl = '';
 
+// Correct grammatical number agreement, so counts read naturally in
+// every supported language instead of always using one plural form.
+function pluralEn(n){ return n === 1 ? 'product' : 'products'; }
+function pluralDe(n){ return n === 1 ? 'Produkt' : 'Produkte'; }
+function slavicPlural(n, one, few, many){
+  const mod10 = n % 10, mod100 = n % 100;
+  if(mod10 === 1 && mod100 !== 11) return one;
+  if(mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return few;
+  return many;
+}
+function pluralUk(n){ return slavicPlural(n, 'товар', 'товари', 'товарів'); }
+function pluralRu(n){ return slavicPlural(n, 'товар', 'товара', 'товаров'); }
+
 const STRINGS = {
   en: {
     brandSub: 'Search products in your database',
@@ -968,10 +981,10 @@ const STRINGS = {
     emptyNoDbBig: 'Connect a Google Sheet or upload a file with your product database',
     emptyNoDbSmall: 'Columns: Item ID, Name, Memory, Color, EAN. Search works in real time across Name (partial match), and Item ID / EAN (exact match).',
     emptyStartBig: 'Start typing a product name, Item ID or EAN',
-    emptyStartSmall: (n) => 'Database loaded: ' + n + ' products. Name matches partially, Item ID and EAN match exactly.',
+    emptyStartSmall: (n) => 'Database loaded: ' + n + ' ' + pluralEn(n) + '. Name matches partially, Item ID and EAN match exactly.',
     emptyNoMatchBig: 'No results found',
     emptyNoMatchSmall: 'Try a different search term, or check the Item ID / EAN value is exact.',
-    statusLoaded: (label, n) => 'Database: ' + label + ' — <b>' + n + '</b> products',
+    statusLoaded: (label, n) => 'Database: ' + label + ' — <b>' + n + '</b> ' + pluralEn(n),
     statusError: 'Could not read the file. Please check the format and columns.',
     statusFound: (n) => 'Found: <b>' + n + '</b>',
     statusFoundExtra: ' (showing first 300)',
@@ -1005,10 +1018,10 @@ const STRINGS = {
     emptyNoDbBig: 'Підключіть Google Таблицю або завантажте файл з базою товарів',
     emptyNoDbSmall: 'Колонки: Item ID, Name, Memory, Color, EAN. Пошук по Name — частковий, по Item ID і EAN — тільки точний збіг.',
     emptyStartBig: 'Почніть вводити назву товару, Item ID або EAN',
-    emptyStartSmall: (n) => 'База завантажена: ' + n + ' товарів. Name шукається частково, Item ID і EAN — точним збігом.',
+    emptyStartSmall: (n) => 'База завантажена: ' + n + ' ' + pluralUk(n) + '. Пошук по Name — частковий, по Item ID і EAN — точний.',
     emptyNoMatchBig: 'Нічого не знайдено',
     emptyNoMatchSmall: 'Спробуйте інший запит або перевірте точність Item ID / EAN.',
-    statusLoaded: (label, n) => 'База: ' + label + ' — <b>' + n + '</b> товарів',
+    statusLoaded: (label, n) => 'База: ' + label + ' — <b>' + n + '</b> ' + pluralUk(n),
     statusError: 'Не вдалося прочитати файл. Перевірте формат і колонки.',
     statusFound: (n) => 'Знайдено: <b>' + n + '</b>',
     statusFoundExtra: ' (показано перші 300)',
@@ -1017,7 +1030,7 @@ const STRINGS = {
   },
   de: {
     brandSub: 'Produkte in Ihrer Datenbank durchsuchen',
-    resetBtn: 'Datenbank löschen',
+    resetBtn: 'Datenbank leeren',
     uploadDefault: 'Datenbank hochladen (.xlsx)',
     uploadReplace: 'Datenbank ersetzen (.xlsx)',
     uploadLoading: 'Wird geladen...',
@@ -1028,12 +1041,12 @@ const STRINGS = {
     langAria: 'Sprache wechseln',
     eanToggleAria: 'Alle EAN-Codes anzeigen',
     eanToggleAriaClose: 'EAN-Codes ausblenden',
-    sourceTabSheet: 'Google Sheet',
+    sourceTabSheet: 'Google-Tabelle',
     sourceTabFile: 'Datei',
     sheetUrlPlaceholder: 'Google-Tabellen-Link einfügen...',
     dbMenuDefault: 'Datenbank laden',
     dbMenuLoaded: 'Datenbank ändern',
-    sheetActionAria: 'Von Google Sheet laden / aktualisieren',
+    sheetActionAria: 'Von Google-Tabelle laden / aktualisieren',
     sheetInfoToggle: 'Wie erhalte ich einen Link',
     autoRefreshLabel: 'Automatisch aktualisieren (stündlich)',
     sheetHint: 'Bitten Sie den Eigentümer, die Tabelle zu veröffentlichen: File → Share → Publish to web → Format: Comma-separated values (.csv) → Publish. Fügen Sie den erzeugten Link hier ein. Spalten: Item ID, Name, Memory, Color, EAN.',
@@ -1042,10 +1055,10 @@ const STRINGS = {
     emptyNoDbBig: 'Verbinden Sie eine Google-Tabelle oder laden Sie eine Datei mit Ihrer Produktdatenbank hoch',
     emptyNoDbSmall: 'Spalten: Item ID, Name, Memory, Color, EAN. Die Suche läuft in Echtzeit über Name (Teiltreffer) sowie Item ID / EAN (exakter Treffer).',
     emptyStartBig: 'Beginnen Sie mit der Eingabe eines Produktnamens, der Item ID oder EAN',
-    emptyStartSmall: (n) => 'Datenbank geladen: ' + n + ' Produkte. Name wird teilweise durchsucht, Item ID und EAN nur exakt.',
+    emptyStartSmall: (n) => 'Datenbank geladen: ' + n + ' ' + pluralDe(n) + '. Name wird teilweise durchsucht, Item ID und EAN nur exakt.',
     emptyNoMatchBig: 'Keine Ergebnisse gefunden',
     emptyNoMatchSmall: 'Versuchen Sie einen anderen Suchbegriff oder prüfen Sie, ob Item ID / EAN exakt stimmen.',
-    statusLoaded: (label, n) => 'Datenbank: ' + label + ' — <b>' + n + '</b> Produkte',
+    statusLoaded: (label, n) => 'Datenbank: ' + label + ' — <b>' + n + '</b> ' + pluralDe(n),
     statusError: 'Die Datei konnte nicht gelesen werden. Bitte Format und Spalten prüfen.',
     statusFound: (n) => 'Gefunden: <b>' + n + '</b>',
     statusFoundExtra: ' (erste 300 werden angezeigt)',
@@ -1079,10 +1092,10 @@ const STRINGS = {
     emptyNoDbBig: 'Подключите Google Таблицу или загрузите файл с базой товаров',
     emptyNoDbSmall: 'Колонки: Item ID, Name, Memory, Color, EAN. Поиск по Name — частичный, по Item ID и EAN — только точное совпадение.',
     emptyStartBig: 'Начните вводить название товара, Item ID или EAN',
-    emptyStartSmall: (n) => 'База загружена: ' + n + ' товаров. Name ищется частично, Item ID и EAN — точным совпадением.',
+    emptyStartSmall: (n) => 'База загружена: ' + n + ' ' + pluralRu(n) + '. Поиск по Name — частичный, по Item ID и EAN — точный.',
     emptyNoMatchBig: 'Ничего не найдено',
     emptyNoMatchSmall: 'Попробуйте другой запрос или проверьте точность Item ID / EAN.',
-    statusLoaded: (label, n) => 'База: ' + label + ' — <b>' + n + '</b> товаров',
+    statusLoaded: (label, n) => 'База: ' + label + ' — <b>' + n + '</b> ' + pluralRu(n),
     statusError: 'Не удалось прочитать файл. Проверьте формат и колонки.',
     statusFound: (n) => 'Найдено: <b>' + n + '</b>',
     statusFoundExtra: ' (показаны первые 300)',
