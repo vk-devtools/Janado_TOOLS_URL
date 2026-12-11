@@ -641,6 +641,35 @@
   .results-table th:first-child{padding-left:30px;}
   .results-table th:last-child{padding-right:30px;}
 
+  /* Only Item ID and Name are sortable; the other headers stay plain so it
+     is visible at a glance which columns respond to a click. */
+  .results-table th.sortable{
+    cursor:pointer;
+    user-select:none;
+    transition:color .15s ease;
+  }
+  .results-table th.sortable:hover{color:var(--ink-soft);}
+  .results-table th.sortable:focus-visible{
+    outline:2px solid var(--yellow-dark);
+    outline-offset:-2px;
+    border-radius:4px;
+  }
+  .sort-arrow{
+    display:inline-flex;
+    align-items:center;
+    width:12px;
+    height:12px;
+    margin-left:5px;
+    vertical-align:-2px;
+    opacity:0;
+    transition:opacity .15s ease, transform .15s ease;
+  }
+  .sort-arrow svg{width:12px;height:12px;display:block;}
+  .results-table th.sortable:hover .sort-arrow{opacity:.35;}
+  .results-table th.sort-active{color:var(--ink);}
+  .results-table th.sort-active .sort-arrow{opacity:1; color:var(--yellow-dark);}
+  .results-table th.sort-asc .sort-arrow{transform:rotate(180deg);}
+
   .product-row td{
     padding:14px 34px 14px 0;
     border-bottom:1px solid var(--border);
@@ -872,8 +901,8 @@
     <table class="results-table">
       <thead>
         <tr id="colHeaders" style="display:none;">
-          <th class="col-id-h">Item ID</th>
-          <th class="col-name-h">Name</th>
+          <th class="col-id-h sortable" data-sort="itemId" role="button" tabindex="0" aria-sort="none">Item ID<span class="sort-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></th>
+          <th class="col-name-h sortable" data-sort="name" role="button" tabindex="0" aria-sort="none">Name<span class="sort-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></th>
           <th class="col-mem-h">Memory</th>
           <th class="col-col-h">Color</th>
           <th class="col-ean-h">EAN</th>
@@ -936,9 +965,35 @@ const SHEET_URL_KEY = 'sheet-url-v1';
 const DATASOURCE_KEY = 'data-source-v1';
 const AUTO_REFRESH_KEY = 'auto-refresh-v1';
 const LANG_KEY = 'lang-pref-v1';
+const SORT_KEY = 'sort-pref-v1';
 const LANG_ORDER = ['en', 'uk', 'de', 'ru'];
+const SORT_FIELDS = ['itemId', 'name'];
 let currentLang = 'en';
 let activeSheetUrl = '';
+
+// Newest first by default: Item IDs are issued sequentially, so the highest
+// one is the most recently added product.
+let sortField = 'itemId';
+let sortDir = 'desc';
+
+// One collator for the whole app - constructing one per comparison is slow.
+// numeric:true keeps "250431" above "250430" and "A10" above "A9", whether the
+// parser handed us numbers or strings.
+const sortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function compareRows(a, b){
+  const dir = sortDir === 'asc' ? 1 : -1;
+  if(sortField === 'name'){
+    return sortCollator.compare(String(a.name), String(b.name)) * dir;
+  }
+  const av = String(a.itemId == null ? '' : a.itemId).trim();
+  const bv = String(b.itemId == null ? '' : b.itemId).trim();
+  // Rows without an Item ID sink to the bottom in both directions.
+  if(!av && !bv) return 0;
+  if(!av) return 1;
+  if(!bv) return -1;
+  return sortCollator.compare(av, bv) * dir;
+}
 
 // Correct grammatical number agreement, so counts read naturally in
 // every supported language instead of always using one plural form.
@@ -1171,20 +1226,33 @@ function escapeHtml(str){
   });
 }
 
+// Brackets are replaced with a space rather than removed, so that a product
+// name keeps its exact length. Match positions found in the normalised string
+// therefore still point at the right characters of the original, which is what
+// lets highlightTokens() underline the real text without any offset mapping.
+// Applies to the Name column only - Item ID and EAN stay exact-match.
+function normalizeBrackets(text){
+  return String(text).replace(/[()\[\]{}]/g, ' ');
+}
+
+// Same normalisation on the query, so "iPhone (A3287)" finds a row stored as
+// "iPhone A3287" and vice versa.
 function tokenize(query){
-  return query.trim().split(/\s+/).filter(Boolean).map(tok => tok.toLowerCase());
+  return normalizeBrackets(query).trim().split(/\s+/).filter(Boolean).map(tok => tok.toLowerCase());
 }
 
 // Checks that every search word appears somewhere in the text, independently
 // of order (e.g. "Pro Dual 5G" matches "Google Pixel 9 Pro 5G Dual-SIM").
-function matchesTokens(text, tokens){
-  const low = String(text).toLowerCase();
-  return tokens.every(tok => low.includes(tok));
+// Takes the pre-lowercased, pre-normalised name computed once at load time.
+function matchesTokens(lowText, tokens){
+  return tokens.every(tok => lowText.includes(tok));
 }
 
-function highlightTokens(text, tokens){
+// `text` is what gets displayed, `searchText` is the normalised variant the
+// positions were found in. The two are the same length by construction.
+function highlightTokens(text, searchText, tokens){
   const str = String(text);
-  const low = str.toLowerCase();
+  const low = String(searchText).toLowerCase();
   // Each token is located independently (not sequentially), then the
   // resulting ranges are sorted and merged so overlapping/out-of-order
   // matches still highlight correctly without nesting <mark> tags.
@@ -1237,13 +1305,33 @@ function pick(raw, keys){
 }
 
 function normalizeRow(raw){
-  return {
+  return withSearchFields({
     itemId: pick(raw, ['Item ID', 'itemId', 'Item Id', 'ItemID', 'item_id']),
     name: String(pick(raw, ['Name', 'name'])),
     memory: pick(raw, ['Memory', 'memory']),
     color: pick(raw, ['Color', 'color']),
     ean: pick(raw, ['EAN', 'ean', 'Ean'])
-  };
+  });
+}
+
+// The two search helpers are computed once per row at load time instead of on
+// every keystroke: nameNorm keeps the original length for highlighting,
+// nameLow is what the filter actually scans.
+function withSearchFields(row){
+  const name = String(row.name == null ? '' : row.name);
+  const nameNorm = normalizeBrackets(name);
+  return Object.assign({}, row, {
+    name: name,
+    nameNorm: nameNorm,
+    nameLow: nameNorm.toLowerCase()
+  });
+}
+
+// A database saved by an older build has no nameNorm/nameLow, and
+// loadInitialData() puts stored rows straight into DATA. Without this the
+// search would silently stop matching until the user reloaded the database.
+function hydrateRows(rows){
+  return rows.map(r => (r && typeof r.nameLow === 'string') ? r : withSearchFields(r || {}));
 }
 
 function parseEanList(eanRaw){
@@ -1309,7 +1397,9 @@ async function fetchSheetData(rawUrl, silent){
     const text = await res.text();
     const wb = XLSX.read(text, {type:'string'});
     const sheet = wb.Sheets[wb.SheetNames[0]];
-    const json = XLSX.utils.sheet_to_json(sheet, {defval:''});
+    // raw:false keeps the displayed text, so an EAN such as 0840244703790
+    // is not turned into a number with its leading zero stripped off.
+    const json = XLSX.utils.sheet_to_json(sheet, {defval:'', raw:false});
     const rows = json.map(normalizeRow).filter(r => r.name !== '');
     if(!rows.length) throw new Error('Empty sheet');
     activateDataset(rows, t('sourceTabSheet'), true);
@@ -1370,7 +1460,7 @@ async function loadInitialData(){
     if(result && result.value){
       const parsed = JSON.parse(result.value);
       if(parsed && Array.isArray(parsed.data) && parsed.data.length){
-        activateDataset(parsed.data, parsed.isSheet ? t('sourceTabSheet') : (parsed.fileName || t('savedDbLabel')), parsed.isSheet);
+        activateDataset(hydrateRows(parsed.data), parsed.isSheet ? t('sourceTabSheet') : (parsed.fileName || t('savedDbLabel')), parsed.isSheet);
       }
     }
   }catch(err){
@@ -1380,7 +1470,10 @@ async function loadInitialData(){
 
 async function saveDataset(fileName, isSheet){
   try{
-    await window.storage.set(STORAGE_KEY, JSON.stringify({data:DATA, fileName:fileName, isSheet: !!isSheet, savedAt:Date.now()}), false);
+    // The derived search fields are left out of the saved copy - they are
+    // rebuilt by hydrateRows() on load, and storage space here is tight.
+    const slim = DATA.map(r => ({itemId:r.itemId, name:r.name, memory:r.memory, color:r.color, ean:r.ean}));
+    await window.storage.set(STORAGE_KEY, JSON.stringify({data:slim, fileName:fileName, isSheet: !!isSheet, savedAt:Date.now()}), false);
   }catch(err){
     console.error('Failed to save database', err);
   }
@@ -1395,7 +1488,9 @@ fileInput.addEventListener('change', function(e){
     try{
       const wb = XLSX.read(evt.target.result, {type:'array'});
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const json = XLSX.utils.sheet_to_json(sheet, {defval:''});
+      // raw:false keeps the displayed text, so an EAN such as 0840244703790
+      // is not turned into a number with its leading zero stripped off.
+      const json = XLSX.utils.sheet_to_json(sheet, {defval:'', raw:false});
       const rows = json.map(normalizeRow).filter(r => r.name !== '');
       activateDataset(rows, file.name);
       searchInput.focus();
@@ -1505,10 +1600,13 @@ function renderResults(query){
 
   const tokens = tokenize(q);
   const matches = DATA.filter(r =>
-    matchesTokens(r.name, tokens) ||
+    (tokens.length > 0 && matchesTokens(r.nameLow, tokens)) ||
     matchesItemIdExact(r.itemId, q) ||
     matchesEanExact(r.ean, q)
   );
+
+  // Sorted before the 300-row cap, otherwise the cap would keep the wrong 300.
+  matches.sort(compareRows);
 
   if(matches.length === 0){
     setEmpty(t('emptyNoMatchBig'), t('emptyNoMatchSmall'));
@@ -1538,7 +1636,7 @@ function renderResults(query){
     return `
     <tr class="product-row${idx % 2 === 1 ? ' alt' : ''}">
       <td class="cell-id copyable" data-copy="${escapeHtml(r.itemId)}">${matchesItemIdExact(r.itemId, q) ? '<mark>' + escapeHtml(r.itemId) + '</mark>' : escapeHtml(r.itemId)}</td>
-      <td class="cell-name copyable" data-copy="${escapeHtml(r.name)}" title="${escapeHtml(r.name)}">${highlightTokens(r.name, tokens)}</td>
+      <td class="cell-name copyable" data-copy="${escapeHtml(r.name)}" title="${escapeHtml(r.name)}">${highlightTokens(r.name, r.nameNorm, tokens)}</td>
       <td class="cell-mem">${renderPlainList(r.memory)}</td>
       <td class="cell-col">${renderColorList(r.color)}</td>
       <td class="cell-ean">${eanText}</td>
@@ -1714,8 +1812,66 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Escape') closeLangPopover();
 });
 
+// ---------------------------------------------------------------------------
+// Sorting by column
+// ---------------------------------------------------------------------------
+
+const sortHeaders = Array.prototype.slice.call(document.querySelectorAll('.results-table th.sortable'));
+
+function updateSortIndicators(){
+  sortHeaders.forEach(function(th){
+    const active = th.dataset.sort === sortField;
+    th.classList.toggle('sort-active', active);
+    th.classList.toggle('sort-asc', active && sortDir === 'asc');
+    th.setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+  });
+}
+
+async function setSort(field, dir){
+  if(!SORT_FIELDS.includes(field)) return;
+  sortField = field;
+  sortDir = dir === 'asc' ? 'asc' : 'desc';
+  updateSortIndicators();
+  renderResults(searchInput.value);
+  try{ await window.storage.set(SORT_KEY, sortField + ':' + sortDir, false); }catch(err){}
+}
+
+function onSortHeader(th){
+  const field = th.dataset.sort;
+  if(field === sortField){
+    setSort(field, sortDir === 'asc' ? 'desc' : 'asc');
+  }else{
+    // Identifiers are most useful newest-first, names A-Z.
+    setSort(field, field === 'itemId' ? 'desc' : 'asc');
+  }
+}
+
+sortHeaders.forEach(function(th){
+  th.addEventListener('click', function(){ onSortHeader(th); });
+  th.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      onSortHeader(th);
+    }
+  });
+});
+
+async function loadSortPref(){
+  try{
+    const result = await window.storage.get(SORT_KEY, false);
+    const parts = result && typeof result.value === 'string' ? result.value.split(':') : [];
+    if(SORT_FIELDS.includes(parts[0])){
+      sortField = parts[0];
+      sortDir = parts[1] === 'asc' ? 'asc' : 'desc';
+    }
+  }catch(err){
+    // nothing stored yet - keep the Item ID / descending default
+  }
+  updateSortIndicators();
+}
+
 loadTheme();
-loadLanguage().then(loadInitialData);
+loadLanguage().then(loadSortPref).then(loadInitialData);
 </script>
 </body>
 </html>
